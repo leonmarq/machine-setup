@@ -26,11 +26,5 @@ In Flutter apps that use `trainvent_general`, show loading states with `Triangle
 - Use the `pilot` skill when a task spans several variants that each need their own real work.
 
 ## Assist
-- whenever i ask for a command which i don't now yet add it to my commands file currently located at: `/home/leonmarq/Nextcloud/Trainvent/Documents/Strainvent/Persönlich/Programmieren/Befehle.md` 
-- other project indepentent advices you can also put into: `/home/leonmarq/Nextcloud/Trainvent/Documents/Strainvent/Eingang
-- 
-
-
-
-
-
+- whenever i ask for a command which i don't now yet add it to my commands file currently located at: `/home/leonmarq/Dokumente/Strainvent/Persönlich/Programmieren/Befehle.md`
+- other project indepentent advices you can also put into: `/home/leonmarq/Dokumente/Strainvent/Eingang`

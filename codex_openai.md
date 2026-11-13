@@ -14,7 +14,7 @@ Check for an existing `~/.codex/AGENTS.md` first, because `-f` overwrites it.
 
 ```bash
 mkdir -p ~/.codex
-ln -sfn ~/Code/machine-setup/AGENTS.md ~/.codex/AGENTS.md
+ln -sfn ~/.agents/AGENTS.md ~/.codex/AGENTS.md
 ```
 
 ### 3. Check it
@@ -31,7 +31,7 @@ codex exec --skip-git-repo-check "Without running commands or reading files, lis
 Claude Code can import the file directly, so it doesn't need a symlink. Put this in `~/.claude/CLAUDE.md`:
 
 ```markdown
-@~/Code/machine-setup/AGENTS.md
+@~/.agents/AGENTS.md
 ```
 
 ## Good to know
