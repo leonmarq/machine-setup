@@ -21,6 +21,7 @@ HP Elitebook 8 G1i 16"
 
 ## Ubuntu
 1. pull this repo and create symlinks with stowGUI
+2. agent config (Claude Code, Codex): see [docs/dev/agents.md](docs/dev/agents.md)
 
 ### fingerprint service
 
