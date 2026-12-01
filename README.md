@@ -20,7 +20,7 @@ HP Elitebook 8 G1i 16"
 
 
 ## Ubuntu
-1. pull this repo and create symlinks with stowGUI
+1. pull this repo, unlock it ([docs/dev/secrets.md](docs/dev/secrets.md)), then create symlinks with stowGUI
 2. agent config (Claude Code, Codex): see [docs/dev/agents.md](docs/dev/agents.md)
 
 ### fingerprint service
