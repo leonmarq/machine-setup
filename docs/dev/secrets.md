@@ -2,7 +2,7 @@
 
 Everything under `config/` is encrypted with [git-crypt](https://github.com/AGWA/git-crypt) (see `.gitattributes`). On GitHub the files are unreadable; in an unlocked clone they are plain text, so stow works as usual.
 
-The key lives outside the repo at `~/.config/git-crypt/machine-setup.key`, with a copy in the password manager. Without it the files can't be recovered.
+The key lives outside the repo at `~/.config/git-crypt/machine-setup.key`, with a copy in the password manager as base64 text (`base64 -w0 ~/.config/git-crypt/machine-setup.key`). Without it the files can't be recovered.
 
 ## New machine
 
@@ -10,6 +10,8 @@ Unlock **before** running stow, or stow links the encrypted files:
 
 ```bash
 sudo apt install git-crypt
+mkdir -p ~/.config/git-crypt
+echo 'KEY_FROM_PASSWORD_MANAGER' | base64 -d > ~/.config/git-crypt/machine-setup.key
 git clone git@github.com:leonmarq/machine-setup.git ~/Code/machine-setup
 cd ~/Code/machine-setup
 git-crypt unlock ~/.config/git-crypt/machine-setup.key
