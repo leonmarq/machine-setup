@@ -1,0 +1,2 @@
+# Everything under config/ is encrypted with git-crypt; see docs/dev/secrets.md
+config/** filter=git-crypt diff=git-crypt
