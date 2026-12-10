@@ -23,6 +23,18 @@ HP Elitebook 8 G1i 16"
 1. pull this repo, unlock it ([docs/dev/secrets.md](docs/dev/secrets.md)), then create symlinks with stowGUI
 2. agent config (Claude Code, Codex): see [docs/dev/agents.md](docs/dev/agents.md)
 
+### Daily updates and restart
+
+On a new Ubuntu machine, install the apps and package managers first, then run from this repository:
+
+```bash
+sudo bash scripts/install-nightly-maintenance.sh "$USER"
+```
+
+This restores the daily 02:00 Europe/Berlin timer for your current user. It closes apps, updates the installed tools (including Flutter and Dart), then reboots. Save your work before 02:00. Installation itself does not run updates or reboot.
+
+See [the maintenance guide](docs/dev/nightly-maintenance.md) for scope, paths, checks and disabling the timer. The scripts and timer are versioned in this repo; changes must be reinstalled on each machine.
+
 ### fingerprint service
 
 ### Shortcuts

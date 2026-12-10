@@ -1,0 +1,64 @@
+# Nightly maintenance
+
+## Restore on another machine
+
+Clone and unlock this repository as described in the README. Install Ubuntu, the desired apps and the APT, Snap and Flatpak package managers. Then, from the repository root:
+
+```bash
+sudo bash scripts/install-nightly-maintenance.sh "$USER"
+```
+
+The installer resolves the account's home directory, installs root-owned copies of the scripts and units, and enables the timer. Re-running it updates the installation. It does not execute the maintenance service or reboot immediately. Files under `config/nightly-maintenance/` are installer inputs, not Stow symlinks.
+
+Only the configuration is restored. The repository does not currently contain a complete app/package inventory or restore application data, credentials, repositories or project dependencies.
+
+## Schedule and behavior
+
+At 02:00 Europe/Berlin each day, `nightly-maintenance.timer` starts `nightly-maintenance.service`. The script ends the selected user's sessions and processes before running updates, then requests a normal reboot after they finish. Unsaved work may be lost. There is no fixed reboot time or hard update timeout.
+
+The timer requests waking from suspend, subject to hardware support. It cannot power on a shut-down machine. Missed runs are not caught up at boot; a delayed trigger outside the 02:00–02:59 Berlin time window is skipped. The schedule follows German daylight saving time.
+
+Individual update failures are logged and do not prevent the remaining steps or reboot. Failure to terminate the user's processes aborts the run. A failed APT index refresh skips the APT upgrade. Existing modified APT configuration files are retained.
+
+## Update scope and paths
+
+| Tool | Updated scope / expected location |
+| --- | --- |
+| APT | Installed packages, including required new dependencies; no distribution release upgrade |
+| Snap | Installed snaps |
+| Flatpak | System and selected user's installations |
+| npm | Global packages under NVM's `default` Node version; `~/.nvm/nvm.sh` |
+| Homebrew | Installed formulae/casks; `/home/linuxbrew/.linuxbrew/bin` |
+| pipx | Installed pipx applications |
+| uv | Installed uv tools |
+| Rustup | Installed official update channels and rustup |
+| Flutter / Dart | `/opt/flutter` and `~/fvm/versions/stable`; bundled Dart follows Flutter |
+
+Optional user tools are updated when found in `~/.local/bin`, `~/.cargo/bin`, Homebrew's bin directory, or the standard system paths. Flutter installations with local Git changes are skipped and logged as failures. Flutter retains its configured channel; these two installations currently use stable.
+
+Adapt the source scripts before installing if SDK/package-manager paths differ. Version-pinned SDKs, Node itself, separately installed Cargo/Dart executables, firmware and project dependencies are outside this update scope. The service targets one account; it does not log out other users or stop all system services.
+
+## Inspect, preview and disable
+
+```bash
+systemctl list-timers nightly-maintenance.timer
+systemctl cat nightly-maintenance.service nightly-maintenance.timer
+journalctl -u nightly-maintenance.service
+```
+
+Preview commands without updating, logging out or rebooting:
+
+```bash
+bash config/nightly-maintenance/nightly-maintenance.sh --check
+bash config/nightly-maintenance/user-updates.sh --check
+```
+
+The user preview resolves your NVM default and checks Flutter's Git status. The root preview prints the installed user-script invocation; preview the user script separately as shown above.
+
+Disable future runs (does not interrupt a maintenance service already running):
+
+```bash
+sudo systemctl disable --now nightly-maintenance.timer
+```
+
+Installed scripts live in `/usr/local/lib/nightly-maintenance/`; unit files live in `/etc/systemd/system/`. Editing this repo does not change installed copies until the installer is rerun. Do not manually start the service to test it: during the maintenance window it terminates your processes and reboots.
