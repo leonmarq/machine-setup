@@ -1,4 +1,7 @@
 import importlib.util
+import contextlib
+import io
+import os
 import json
 from pathlib import Path
 import secrets
@@ -11,6 +14,44 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/machine-backup.py"
 SPEC = importlib.util.spec_from_file_location("backup", SCRIPT)
 backup = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(backup)
+
+
+class BackupConfigurationTests(unittest.TestCase):
+    def test_configure_creates_private_password_and_recoverable_config(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            (home / "Code").mkdir()
+            config_dir = home / ".config/machine-backup"
+            password = config_dir / "password"
+            config_file = config_dir / "config.json"
+            fixture = "test-fixture-backup-password-12345"
+            previous_umask = os.umask(0)
+            try:
+                with patch.multiple(backup, HOME=home, CONFIG_DIR=config_dir, PASSWORD_FILE=password,
+                                    CONFIG_FILE=config_file, EXCLUDES=[str(password)]), \
+                     patch.object(backup.sys, "stdin", io.StringIO(fixture + "\n")), \
+                     contextlib.redirect_stdout(io.StringIO()):
+                    backup.configure()
+            finally:
+                os.umask(previous_umask)
+            self.assertEqual(password.read_text(), fixture + "\n")
+            self.assertEqual(password.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(config_dir.stat().st_mode & 0o777, 0o700)
+            data = json.loads(config_file.read_text())
+            self.assertIn(str(home / "Code"), data["sources"])
+            self.assertIn(str(password), data["excludes"])
+            self.assertTrue((config_dir / "restore-probe.txt").is_file())
+
+    def test_configure_preserves_existing_password(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config_dir = Path(temporary)
+            password = config_dir / "password"
+            password.write_text("existing-test-fixture")
+            with patch.multiple(backup, CONFIG_DIR=config_dir, PASSWORD_FILE=password,
+                                CONFIG_FILE=config_dir / "config.json"):
+                with self.assertRaises(RuntimeError):
+                    backup.configure()
+            self.assertEqual(password.read_text(), "existing-test-fixture")
 
 
 @unittest.skipUnless(shutil.which("restic", path=backup.PATH), "Restic required for local integration test")

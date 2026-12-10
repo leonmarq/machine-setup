@@ -179,7 +179,7 @@ def configure():
         raise RuntimeError("Bitte ein einzigartiges Backup-Passwort mit mindestens 20 Zeichen verwenden.")
     CONFIG_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
     CONFIG_DIR.chmod(0o700)
-    with PASSWORD_FILE.open("x", opener=lambda name, flags: os.open(name, flags, 0o600)) as handle:
+    with open(PASSWORD_FILE, "x", opener=lambda name, flags: os.open(name, flags, 0o600)) as handle:
         handle.write(password + "\n")
     host = re.sub(r"[^a-z0-9._-]+", "-", socket.gethostname().lower())
     write_json(CONFIG_FILE, {"repository": f"rclone:nextcloud:Backups/Encrypted/{host}",
