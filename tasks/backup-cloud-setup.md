@@ -2,7 +2,7 @@
 
 The former system `nextcloud-backup.timer` and user `backup-code.timer` are disabled at the user's request. Remote data is retained. The encrypted replacement is prepared, not yet authenticated or scheduled. Local encrypted snapshot/restore integration tests passed with temporary test data; this is not evidence that the actual Nextcloud backup is working.
 
-Pending human step: run `bash scripts/setup-backup.sh` locally. It renews the Nextcloud app password, stores a separately chosen backup password with restricted permissions, shows the source set and new destination, asks before first upload, checks/restores a probe file and only then installs the single daily 21:00–21:15 system timer. Passwords must not be sent in chat. The old jobs are not re-enabled on failure.
+Pending human step: run `bash scripts/setup-backup.sh` locally. It opens browser login with existing Passkeys/WebAuthn, receives a Nextcloud app password automatically, stores a separately chosen backup password with restricted permissions, shows the source set and new destination, asks before first upload, checks/restores a probe file and only then installs the single daily 21:00–21:15 system timer. Passwords must not be sent in chat. The old jobs are not re-enabled on failure.
 
 Before considering complete, verify the real snapshot and probe recovery, timer enabled state, password recovery outside the laptop and current storage quota. Existing snapshots are retained without automatic pruning. Move this task to `tasks/archive/` after successful live setup.
 

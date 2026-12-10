@@ -43,7 +43,7 @@ Use one encrypted, versioned backup instead of the two old rclone jobs:
 bash scripts/setup-backup.sh
 ```
 
-Enter Nextcloud access and the backup password locally, review the folders, then complete the first backup and recovery test before enabling the daily 21:00 schedule. Old remote backups stay untouched. Keep the backup password outside this computer. See [backup setup and recovery](docs/dev/backups.md).
+Sign in to Nextcloud in the browser (existing passkeys work), choose a separate backup password locally, review the folders, then complete the first backup and recovery test before enabling the daily 21:00 schedule. Old remote backups stay untouched. Keep the backup password outside this computer. See [backup setup and recovery](docs/dev/backups.md).
 
 ### Installed programs
 

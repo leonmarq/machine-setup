@@ -199,13 +199,10 @@ repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 helper="$repo_dir/scripts/machine-backup.py"
 export PATH="$HOME/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin"
 
-stage "Nextcloud-Zugang erneuern"
-say "App-Passwort und Backup-Passwort bleiben auf deinem Rechner. Nicht im Chat eingeben."
-open_url "$(python3 "$helper" security-url)"
-step "In Nextcloud: Sicherheit → Geräte & Sitzungen → neues App-Passwort für Rechner-Backup erstellen."
-ask_secret NEXTCLOUD_APP_PASSWORD "Nextcloud-App-Passwort:"
-printf '%s\n' "$NEXTCLOUD_APP_PASSWORD" | python3 "$helper" repair-remote
-unset NEXTCLOUD_APP_PASSWORD
+stage "Bei Nextcloud anmelden"
+say "Im Browser kannst du deine vorhandenen Passkeys bzw. WebAuthn-Geräte verwenden."
+say "Bestätige dort den Zugriff für das Rechner-Backup. Du musst kein App-Passwort kopieren."
+python3 "$helper" login
 
 stage "Backup-Passwort sichern"
 if [[ -f "$HOME/.config/machine-backup/password" ]]; then

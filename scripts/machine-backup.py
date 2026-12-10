@@ -13,8 +13,15 @@ import socket
 import subprocess
 import sys
 import tempfile
-from urllib.parse import urlsplit
+import time
+from urllib.parse import quote, urlencode, urlsplit
+from urllib.error import HTTPError, URLError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+LOGIN_TIMEOUT_SECONDS = 20 * 60
+POLL_INTERVAL_SECONDS = 1
+REQUEST_TIMEOUT_SECONDS = 30
+CLIENT_NAME = "Linux-Laptop"
 HOME = Path.home()
 CONFIG_DIR = HOME / ".config/machine-backup"
 CONFIG_FILE = CONFIG_DIR / "config.json"
@@ -56,14 +63,53 @@ def rclone_config():
     return path, data
 
 
-def repair_remote():
+def server_url():
+    _, data = rclone_config()
+    url = urlsplit(data["nextcloud"]["url"])
+    if url.scheme != "https" or not url.hostname or url.username or url.password:
+        raise RuntimeError("Eine gültige Nextcloud-HTTPS-Adresse ist erforderlich.")
+    if "/remote.php/" not in url.path:
+        raise RuntimeError("Nextcloud-Adresse bitte prüfen; WebDAV-Pfad nicht erkannt.")
+    prefix = url.path.split("/remote.php/", 1)[0].rstrip("/")
+    return f"https://{url.netloc}{prefix}"
+
+
+def require_same_server(url, server):
+    candidate, expected = urlsplit(url), urlsplit(server)
+    if (candidate.scheme != "https" or candidate.username or candidate.password
+            or candidate.hostname != expected.hostname
+            or (candidate.port or 443) != (expected.port or 443)
+            or not (candidate.path == expected.path or candidate.path.startswith(expected.path + "/"))):
+        raise RuntimeError("Die Anmeldung verweist auf eine andere Server-Adresse; abgebrochen.")
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        return None
+
+
+def post_json(url, fields=None, pending_ok=False):
+    request = Request(url, data=urlencode(fields or {}).encode(), headers={
+        "User-Agent": CLIENT_NAME, "Accept": "application/json",
+        "Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+            return json.load(response)
+    except HTTPError as error:
+        if pending_ok and error.code == 404:
+            return None
+        raise RuntimeError(f"Nextcloud-Anmeldung fehlgeschlagen (HTTP {error.code}).") from None
+    except URLError:
+        raise RuntimeError("Nextcloud konnte für die Anmeldung nicht sicher erreicht werden.") from None
+
+
+def save_remote_credentials(password, login_name, server):
     path, data = rclone_config()
-    password = sys.stdin.readline().rstrip("\n")
-    if not password:
-        raise RuntimeError("Kein Nextcloud-App-Passwort eingegeben.")
     result = subprocess.run(["rclone", "obscure", "-"], input=password, capture_output=True,
                             text=True, check=True)
     data["nextcloud"]["pass"] = result.stdout.strip()
+    data["nextcloud"]["user"] = login_name
+    data["nextcloud"]["url"] = server.rstrip("/") + "/remote.php/dav/files/" + quote(login_name, safe="") + "/"
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as handle:
@@ -77,6 +123,52 @@ def repair_remote():
         if temporary is not None:
             temporary.unlink(missing_ok=True)
     print("Nextcloud-Zugang geprüft und lokal gespeichert.")
+
+
+def remote_connected():
+    try:
+        result = subprocess.run(["rclone", "lsf", "nextcloud:", "--max-depth", "1",
+            "--contimeout", "15s", "--timeout", "30s", "--retries", "1"],
+            capture_output=True, timeout=REQUEST_TIMEOUT_SECONDS)
+        return result.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def browser_login():
+    if remote_connected():
+        print("Nextcloud ist bereits verbunden; die Freigabe bleibt erhalten.")
+        return
+    server = server_url()
+    flow = post_json(server + "/index.php/login/v2")
+    try:
+        login_url = flow["login"]
+        endpoint = flow["poll"]["endpoint"]
+        token = flow["poll"]["token"]
+        if not all(isinstance(value, str) and value for value in (login_url, endpoint, token)):
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        raise RuntimeError("Nextcloud hat keinen gültigen Anmeldeablauf geliefert.") from None
+    require_same_server(login_url, server)
+    require_same_server(endpoint, server)
+    print("Melde dich im Browser an und bestätige den Zugriff für das Rechner-Backup.", flush=True)
+    subprocess.run(["xdg-open", login_url], stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, check=True, timeout=REQUEST_TIMEOUT_SECONDS)
+    deadline = time.monotonic() + LOGIN_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        credentials = post_json(endpoint, {"token": token}, pending_ok=True)
+        if credentials is not None:
+            try:
+                approved_server = credentials["server"].rstrip("/")
+                login_name, password = credentials["loginName"], credentials["appPassword"]
+                if approved_server != server or not all(isinstance(value, str) and value for value in (login_name, password)):
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, AttributeError):
+                raise RuntimeError("Nextcloud hat keine gültigen Zugangsdaten geliefert.") from None
+            save_remote_credentials(password, login_name, approved_server)
+            return
+        time.sleep(POLL_INTERVAL_SECONDS)
+    raise RuntimeError("Anmeldung abgelaufen. Bitte den Assistenten erneut starten.")
 
 
 def configure():
@@ -169,16 +261,12 @@ def restore(target):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["plan", "security-url", "repair-remote", "configure",
+    parser.add_argument("action", choices=["plan", "login", "configure",
                                           "init", "backup", "verify", "snapshots", "restore"])
     parser.add_argument("--target", type=Path)
     args = parser.parse_args()
-    if args.action == "security-url":
-        _, data = rclone_config()
-        url = urlsplit(data["nextcloud"]["url"])
-        if url.scheme != "https" or not url.hostname:
-            raise RuntimeError("Nextcloud-Adresse bitte prüfen; HTTPS erforderlich.")
-        print(f"https://{url.netloc}/settings/user/security")
+    if args.action == "login":
+        browser_login()
     elif args.action == "plan":
         data = config()
         print("Ziel: " + data["repository"].removeprefix("rclone:"))
@@ -187,8 +275,6 @@ def main():
             print("  " + source)
         print("\nAusgelassen: Abhängigkeiten, Caches, Build-Verzeichnisse und die lokale Backup-Passwortdatei.")
         print("Dazu gehören auch Ordner namens build, dist und target. Downloads sind nicht enthalten.")
-    elif args.action == "repair-remote":
-        repair_remote()
     elif args.action == "configure":
         configure()
     elif args.action == "init":
@@ -208,6 +294,12 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (RuntimeError, OSError, ValueError, subprocess.CalledProcessError) as error:
+    except KeyboardInterrupt:
+        print("Anmeldung bzw. Sicherung abgebrochen.", file=sys.stderr)
+        sys.exit(130)
+    except (RuntimeError, OSError, ValueError) as error:
         print(f"Datensicherung: {error}", file=sys.stderr)
+        sys.exit(1)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        print("Datensicherung: Ein lokaler Befehl ist fehlgeschlagen oder abgelaufen.", file=sys.stderr)
         sys.exit(1)

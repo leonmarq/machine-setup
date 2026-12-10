@@ -16,12 +16,12 @@ bash scripts/setup-backup.sh
 
 The assistant guides four steps:
 
-1. Open Nextcloud security settings and create an app password for this backup. Enter it in the local hidden prompt. The replacement rclone config is committed locally only after a successful connection test. The app password is passed to rclone on stdin, not via command arguments.
+1. If the existing connection still works, it is reused without creating another app password. Otherwise the assistant opens Nextcloud in your default browser using Login Flow v2, named `Linux-Laptop`. Sign in with an existing passkey/WebAuthn device or your usual login method, then grant access. Nextcloud issues an app password in the background; there is no password to copy. The assistant checks the connection before replacing the local rclone config. Poll tokens and app passwords are not printed or passed through command arguments. Login/poll URLs must remain on the configured HTTPS server; redirects are rejected.
 2. Choose a separate backup password of at least 20 characters. Save it in your password manager and keep an independent emergency copy before continuing. The assistant does not overwrite an existing backup password.
 3. Review the exact source directories and the new repository path. Confirm before creating it, uploading the first encrypted snapshot and checking/restoring a probe file. Existing remote backups are untouched.
 4. Approve installing the single new daily timer with sudo. Its installer verifies recovery before enabling the timer.
 
-Never enter passwords or private keys in chat. The setup assistant intentionally runs in your own terminal. A failed stage stops setup; the old disabled timers are not re-enabled.
+Never enter passwords or private keys in chat. The setup assistant intentionally runs in your own terminal. The browser login grants Nextcloud access to this device; it is separate from the backup encryption password and is not a shared login token for unrelated services. A failed stage stops setup; the old disabled timers are not re-enabled.
 
 ## Coverage
 
@@ -64,4 +64,4 @@ Absolute source paths appear under this target, for example `backup-restore/home
 
 The dated audit report is saved outside the repo under `~/Dokumente/Agents/machine-setup/Backup-Pruefung-2026-12-10.md`. Its findings precede any successful cloud setup.
 
-Sources: [Restic repositories and password recovery](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html), [Restic restore](https://restic.readthedocs.io/en/stable/050_restore.html), [rclone sync](https://rclone.org/commands/rclone_sync/), [rclone password obscuring](https://rclone.org/commands/rclone_obscure/). rclone's password obscuring protects against accidental reading, not against an attacker with the config file.
+Sources: [Restic repositories and password recovery](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html), [Restic restore](https://restic.readthedocs.io/en/stable/050_restore.html), [rclone sync](https://rclone.org/commands/rclone_sync/), [rclone password obscuring](https://rclone.org/commands/rclone_obscure/), [Nextcloud Login Flow v2](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/index.html#login-flow-v2). rclone's password obscuring protects against accidental reading, not against an attacker with the config file.
