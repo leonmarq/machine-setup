@@ -18,7 +18,7 @@ fi
 readonly repo_dir=$(cd -- "$(dirname -- "$0")/.." && pwd)
 readonly source_dir="$repo_dir/config/nightly-maintenance"
 readonly destination=/usr/local/lib/nightly-maintenance
-for command in apt-get snap flatpak; do
+for command in apt-get snap flatpak python3; do
     command -v "$command" >/dev/null || { printf 'Fehlendes Programm: %s\n' "$command" >&2; exit 1; }
 done
 for script in nightly-maintenance.sh user-updates.sh; do
@@ -26,9 +26,11 @@ for script in nightly-maintenance.sh user-updates.sh; do
 done
 printf -v quoted_account '%q' "$account"
 printf -v quoted_home '%q' "$account_home"
+printf -v quoted_inventory '%q' "$repo_dir/packages"
 contents=$(< "$source_dir/nightly-maintenance.sh")
 contents=${contents/'readonly ACCOUNT=leonmarq'/"readonly ACCOUNT=$quoted_account"}
 contents=${contents/'readonly ACCOUNT_HOME=/home/leonmarq'/"readonly ACCOUNT_HOME=$quoted_home"}
+contents=${contents/'readonly INVENTORY_DIR=/home/leonmarq/Code/machine-setup/packages'/"readonly INVENTORY_DIR=$quoted_inventory"}
 staged_script=$(mktemp)
 trap 'rm -f -- "$staged_script"' EXIT
 printf '%s\n' "$contents" > "$staged_script"
@@ -36,6 +38,7 @@ printf '%s\n' "$contents" > "$staged_script"
 install -d -o root -g root -m 0755 "$destination"
 install -o root -g root -m 0755 "$staged_script" "$destination/nightly-maintenance.sh"
 install -o root -g root -m 0755 "$source_dir/user-updates.sh" "$destination/user-updates.sh"
+install -o root -g root -m 0644 "$repo_dir/scripts/sync-package-inventory.py" "$destination/sync-package-inventory.py"
 for unit in nightly-maintenance.service nightly-maintenance.timer; do
     install -o root -g root -m 0644 "$source_dir/$unit" "/etc/systemd/system/$unit"
 done

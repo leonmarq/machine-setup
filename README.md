@@ -35,6 +35,18 @@ This restores the daily 02:00 Europe/Berlin timer for your current user. It clos
 
 See [the maintenance guide](docs/dev/nightly-maintenance.md) for scope, paths, checks and disabling the timer. The scripts and timer are versioned in this repo; changes must be reinstalled on each machine.
 
+### Installed programs
+
+[Per-machine package lists](packages/) are a reference for choosing programs on a new installation. They are refreshed at the start of the daily 02:00 maintenance run, before logout and updates. The maintenance installer above also configures this step.
+
+Refresh manually from the repository root:
+
+```bash
+python3 scripts/sync-package-inventory.py
+```
+
+Each hostname gets its own file, so a new machine keeps the previous machine's list. The inventory is saved locally without automatic commits or pushes; commit and push it before retiring a machine. It does not install anything. See [the inventory guide](docs/dev/package-inventory.md) for coverage and limitations.
+
 ### fingerprint service
 
 ### Shortcuts

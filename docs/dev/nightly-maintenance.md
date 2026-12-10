@@ -10,15 +10,15 @@ sudo bash scripts/install-nightly-maintenance.sh "$USER"
 
 The installer resolves the account's home directory, installs root-owned copies of the scripts and units, and enables the timer. Re-running it updates the installation. It does not execute the maintenance service or reboot immediately. Files under `config/nightly-maintenance/` are installer inputs, not Stow symlinks.
 
-Only the configuration is restored. The repository does not currently contain a complete app/package inventory or restore application data, credentials, repositories or project dependencies.
+Only the configuration is restored. The [package inventory](package-inventory.md) is a reference for selecting apps; it does not restore application data, credentials, repositories or project dependencies.
 
 ## Schedule and behavior
 
-At 02:00 Europe/Berlin each day, `nightly-maintenance.timer` starts `nightly-maintenance.service`. The script ends the selected user's sessions and processes before running updates, then requests a normal reboot after they finish. Unsaved work may be lost. There is no fixed reboot time or hard update timeout.
+At 02:00 Europe/Berlin each day, `nightly-maintenance.timer` starts `nightly-maintenance.service`. The script first refreshes the selected user's package inventory in this repository, then ends the selected user's sessions and processes before running updates, then requests a normal reboot after they finish. Unsaved work may be lost. There is no fixed reboot time or hard update timeout.
 
 The timer requests waking from suspend, subject to hardware support. It cannot power on a shut-down machine. Missed runs are not caught up at boot; a delayed trigger outside the 02:00–02:59 Berlin time window is skipped. The schedule follows German daylight saving time.
 
-Individual update failures are logged and do not prevent the remaining steps or reboot. Failure to terminate the user's processes aborts the run. A failed APT index refresh skips the APT upgrade. Existing modified APT configuration files are retained.
+A failed inventory refresh preserves the previous list and is logged; updates still proceed. Individual update failures are logged and do not prevent the remaining steps or reboot. Failure to terminate the user's processes aborts the run. A failed APT index refresh skips the APT upgrade. Existing modified APT configuration files are retained.
 
 ## Update scope and paths
 
@@ -61,4 +61,4 @@ Disable future runs (does not interrupt a maintenance service already running):
 sudo systemctl disable --now nightly-maintenance.timer
 ```
 
-Installed scripts live in `/usr/local/lib/nightly-maintenance/`; unit files live in `/etc/systemd/system/`. Editing this repo does not change installed copies until the installer is rerun. Do not manually start the service to test it: during the maintenance window it terminates your processes and reboots.
+The installer binds the inventory output to the location of this repository. If you move it, rerun the installer. Keep it writable by the selected user. Installed scripts live in `/usr/local/lib/nightly-maintenance/`; unit files live in `/etc/systemd/system/`. Editing this repo does not change installed copies until the installer is rerun. Do not manually start the service to test it: during the maintenance window it terminates your processes and reboots.
