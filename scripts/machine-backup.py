@@ -27,10 +27,8 @@ CONFIG_DIR = HOME / ".config/machine-backup"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 PASSWORD_FILE = CONFIG_DIR / "password"
 STATE_DIR = HOME / ".local/state/machine-backup"
-SOURCE_NAMES = ["Code", "Strainvent", "Trainvent", "Dokumente", "Documents", "Bilder", "Pictures",
-                "Desktop", "Schreibtisch", "Musik", "Music", "Videos", ".ssh", ".gnupg", ".config",
-                ".local/share/keyrings", ".aws", ".kube", ".gitconfig", ".npmrc", ".netrc", ".pypirc",
-                ".gradle/gradle.properties", ".android/debug.keystore"]
+SOURCE_NAMES = ["Code", "Strainvent", ".gnupg", ".config", ".local/share/keyrings", ".gitconfig",
+                ".android/debug.keystore"]
 EXCLUDES = ["node_modules", ".dart_tool", "build", "target", ".gradle/caches", "Pods", ".venv",
             ".next", "dist", "__pycache__", ".cache", ".sync_*.db*", ".nextcloudsync.log",
             str(PASSWORD_FILE)]

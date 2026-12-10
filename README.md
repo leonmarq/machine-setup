@@ -37,7 +37,7 @@ See [the maintenance guide](docs/dev/nightly-maintenance.md) for scope, paths, c
 
 ### Backups
 
-Use one encrypted, versioned backup instead of the two old rclone jobs:
+Use one encrypted, versioned backup of `~/Code`, `~/Strainvent` and the explicitly selected hidden configuration/key locations instead of the two old rclone jobs. Other personal folders are not included:
 
 ```bash
 bash scripts/setup-backup.sh

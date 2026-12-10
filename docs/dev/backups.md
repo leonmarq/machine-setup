@@ -25,7 +25,7 @@ Never enter passwords or private keys in chat. The setup assistant intentionally
 
 ## Coverage
 
-Default sources, where present at initial setup: `Code`, `Strainvent`, `Trainvent`, document/photo/music/video/desktop folders, `.ssh`, `.gnupg`, `.config`, GNOME keyrings, AWS/Kubernetes config, Git/npm/Python credential files, Gradle properties and the Android debug keystore. Local configuration is stored in `~/.config/machine-backup/config.json`; review it before the first upload. Folders added later are not silently included.
+The selected scope is exactly `~/Code`, `~/Strainvent`, `~/.gnupg`, `~/.config`, `~/.local/share/keyrings`, `~/.gitconfig` and `~/.android/debug.keystore`, where present at setup. Other personal folders and standalone credential locations are not automatically included. Local configuration is stored in `~/.config/machine-backup/config.json`; review it before the first upload. Folders added later are not silently included.
 
 Build outputs, common dependency directories, caches and Nextcloud's transient sync databases are excluded. `.git` and project secrets are included in the encrypted backup. Exclusions such as `build`, `dist` and `target` match directory names anywhere; rename or narrow them in local configuration if those names contain source data. Downloads, arbitrary external disks, cloud-only files and app data outside the selected paths (including many Snap/Flatpak profiles) are not included by default. Some browser profiles under `.config` are included, but this is not a guarantee of complete browser/session recovery. Password-manager login/emergency recovery should be maintained separately; a local application cache is not proof of recoverability.
 
@@ -59,7 +59,7 @@ python3 scripts/machine-backup.py restore --target "$HOME/backup-restore"
 
 Absolute source paths appear under this target, for example `backup-restore/home/<old-user>/...`. Inspect the result, then copy selected data into the new home. Do not overwrite the entire new home or its credential stores blindly.
 
-5. Restore `.ssh` with directory mode 0700 and private files 0600, then test access without exposing the key. Restore `.gnupg` with private permissions; GPG key availability depends on what existed in the snapshot. Cloud/CLI/browser accounts may require a new login. GNOME keyrings may require the old login password. Signing keys outside the captured directories need a separate verified backup.
+5. SSH keys are outside the selected scope and need an independent recovery route. Restore `.gnupg` with private permissions; GPG key availability depends on what existed in the snapshot. Cloud/CLI/browser accounts may require a new login. GNOME keyrings may require the old login password. Signing keys outside the captured directories need a separate verified backup.
 6. Configure a fresh backup for the new host after verifying the recovered data. Keep the old repository until the replacement's backup and recovery are proven.
 
 The dated audit report is saved outside the repo under `~/Dokumente/Agents/machine-setup/Backup-Pruefung-2026-12-10.md`. Its findings precede any successful cloud setup.

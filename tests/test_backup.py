@@ -21,6 +21,8 @@ class BackupConfigurationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)
             (home / "Code").mkdir()
+            for name in ("Strainvent", "Trainvent", "Dokumente", "Bilder", "Desktop", "Musik", "Videos", ".ssh"):
+                (home / name).mkdir()
             config_dir = home / ".config/machine-backup"
             password = config_dir / "password"
             config_file = config_dir / "config.json"
@@ -38,7 +40,7 @@ class BackupConfigurationTests(unittest.TestCase):
             self.assertEqual(password.stat().st_mode & 0o777, 0o600)
             self.assertEqual(config_dir.stat().st_mode & 0o777, 0o700)
             data = json.loads(config_file.read_text())
-            self.assertIn(str(home / "Code"), data["sources"])
+            self.assertEqual(set(data["sources"]), {str(home / "Code"), str(home / "Strainvent"), str(config_dir.parent)})
             self.assertIn(str(password), data["excludes"])
             self.assertTrue((config_dir / "restore-probe.txt").is_file())
 
