@@ -33,7 +33,7 @@ No retention/deletion policy is enabled yet: all Restic snapshots are retained. 
 
 ## Interrupted uploads and proxy errors
 
-A 502 from Nextcloud's gateway can surface as a 500 through rclone's local Restic bridge. Restic retries failed uploads, but this does not prove the server issue is resolved. Re-running setup reuses the initialized repository and password. Aborting does not create a completed snapshot; uploaded encrypted packs may remain. Do not delete the repository or change its password to retry.
+A 502 from Nextcloud's gateway can surface as a 500 through rclone's local Restic bridge. Restic retries failed uploads, but this does not prove the server issue is resolved. Re-running setup reuses the initialized repository and password. Aborting does not create a completed snapshot; uploaded encrypted packs may remain. Before checking, the helper runs plain `restic unlock` to remove only locks Restic identifies as stale; it never uses `--remove-all`. Live locks still block the exclusive check. A local integration test verifies both behaviors. Do not delete the repository or change its password to retry.
 
 The rclone backend now limits concurrency to two and uses the old backup's `--disable-http2` / `--low-level-retries 20` settings. These are conservative transport settings, not proof of a server-side fix. Repeated 502s require Nextcloud/reverse-proxy logs for the timestamp. Deliberate interruption is recorded as `interrupted`, not left as `running`.
 

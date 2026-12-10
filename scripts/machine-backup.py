@@ -247,6 +247,7 @@ def backup():
 
 
 def verify():
+    restic("unlock")
     restic("check")
     probe = CONFIG_DIR / "restore-probe.txt"
     if not probe.exists():
