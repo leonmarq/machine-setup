@@ -22,6 +22,12 @@ LOGIN_TIMEOUT_SECONDS = 20 * 60
 POLL_INTERVAL_SECONDS = 1
 REQUEST_TIMEOUT_SECONDS = 30
 CLIENT_NAME = "Linux-Laptop"
+RCLONE_CONNECTIONS = 2
+RCLONE_ARGUMENTS = "serve restic --stdio --b2-hard-delete --disable-http2 --low-level-retries 20"
+CACHE_EXCLUDES = ["Cache", "Cache_Data", "CachedData", "CachedExtensionVSIXs", "CachedProfilesData",
+                  "CachedConfigurations", "CachedExtensions", "Code Cache", "GPUCache", "DawnCache",
+                  "DawnGraphiteCache", "DawnWebGPUCache", "GrShaderCache", "ShaderCache",
+                  "Service Worker/CacheStorage"]
 HOME = Path.home()
 CONFIG_DIR = HOME / ".config/machine-backup"
 CONFIG_FILE = CONFIG_DIR / "config.json"
@@ -30,7 +36,7 @@ STATE_DIR = HOME / ".local/state/machine-backup"
 SOURCE_NAMES = ["Code", "Strainvent", ".gnupg", ".config", ".local/share/keyrings", ".gitconfig",
                 ".android/debug.keystore"]
 EXCLUDES = ["node_modules", ".dart_tool", "build", "target", ".gradle/caches", "Pods", ".venv",
-            ".next", "dist", "__pycache__", ".cache", ".sync_*.db*", ".nextcloudsync.log",
+            ".next", "dist", "__pycache__", ".cache", *CACHE_EXCLUDES, ".sync_*.db*", ".nextcloudsync.log",
             str(PASSWORD_FILE)]
 PATH = os.pathsep.join([str(HOME / ".local/bin"), "/home/linuxbrew/.linuxbrew/bin",
                        "/usr/local/bin", "/usr/bin", "/bin"])
@@ -196,7 +202,10 @@ def restic(*arguments, capture=False):
                RESTIC_PASSWORD_FILE=str(PASSWORD_FILE))
     for name in ("RESTIC_PASSWORD", "RESTIC_PASSWORD_COMMAND", "RESTIC_REPOSITORY_FILE"):
         env.pop(name, None)
-    return subprocess.run([executable, *arguments], env=env, check=True,
+    options = []
+    if data["repository"].startswith("rclone:"):
+        options = ["-o", f"rclone.connections={RCLONE_CONNECTIONS}", "-o", f"rclone.args={RCLONE_ARGUMENTS}"]
+    return subprocess.run([executable, *options, *arguments], env=env, check=True,
                           capture_output=capture, text=True)
 
 
@@ -226,6 +235,9 @@ def backup():
                 args.extend(["--exclude", pattern])
             restic(*args, "--", *sources)
             status["outcome"] = "success"
+        except KeyboardInterrupt:
+            status["outcome"] = "interrupted"
+            raise
         except Exception:
             status["outcome"] = "failed"
             write_json(STATE_DIR / "last-failure.json", status)

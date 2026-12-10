@@ -55,6 +55,27 @@ class BackupConfigurationTests(unittest.TestCase):
                     backup.configure()
             self.assertEqual(password.read_text(), "existing-test-fixture")
 
+    def test_interrupted_backup_does_not_leave_running_status(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            state = root / "state"
+            with patch.object(backup, "config", return_value={"sources": [temporary], "excludes": []}), \
+                 patch.object(backup, "STATE_DIR", state), \
+                 patch.object(backup, "restic", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    backup.backup()
+            self.assertEqual(json.loads((state / "status.json").read_text())["outcome"], "interrupted")
+
+    def test_nextcloud_transport_uses_previous_http_workaround_and_lower_parallelism(self):
+        with patch.object(backup, "config", return_value={"repository": "rclone:nextcloud:test"}), \
+             patch.object(backup.shutil, "which", return_value="/test/restic"), \
+             patch.object(backup.subprocess, "run") as run:
+            backup.restic("snapshots")
+        arguments = run.call_args.args[0]
+        self.assertIn("rclone.connections=2", arguments)
+        self.assertTrue(any("--disable-http2" in value and "--low-level-retries 20" in value
+                            for value in arguments))
+
 
 @unittest.skipUnless(shutil.which("restic", path=backup.PATH), "Restic required for local integration test")
 class BackupTests(unittest.TestCase):
@@ -67,9 +88,18 @@ class BackupTests(unittest.TestCase):
             password.write_text(secrets.token_hex(32))
             probe = config_dir / "restore-probe.txt"
             probe.write_text("restore-test-" + secrets.token_hex(32))
+            settings = config_dir / "Code/User/settings.json"
+            settings.parent.mkdir(parents=True)
+            settings.write_text('{"editor.fontSize": 16}')
+            cache = config_dir / "Code/Cache/Cache_Data/cache-fixture"
+            cache.parent.mkdir(parents=True)
+            cache.write_text("disposable-cache-fixture")
+            generated = config_dir / "Code/project/nested/build/generated-fixture"
+            generated.parent.mkdir(parents=True)
+            generated.write_text("disposable-build-fixture")
             config_file = config_dir / "config.json"
             config_file.write_text(json.dumps({"repository": str(root / "repository"),
-                "sources": [str(config_dir)], "excludes": [str(password)]}))
+                "sources": [str(config_dir)], "excludes": [*backup.EXCLUDES, str(password)]}))
             with patch.multiple(backup, CONFIG_DIR=config_dir, PASSWORD_FILE=password,
                                 CONFIG_FILE=config_file, STATE_DIR=root / "state"):
                 backup.initialize()
@@ -79,6 +109,9 @@ class BackupTests(unittest.TestCase):
                 paths = [entry.get("path") for line in listing.splitlines() if (entry := json.loads(line))]
                 self.assertNotIn(str(password), paths)
                 self.assertIn(str(probe), paths)
+                self.assertIn(str(settings), paths)
+                self.assertNotIn(str(cache), paths)
+                self.assertNotIn(str(generated), paths)
                 target = root / "restored"
                 backup.restore(target)
                 self.assertEqual((target / probe.relative_to("/")).read_bytes(), probe.read_bytes())
