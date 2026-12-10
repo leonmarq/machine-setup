@@ -1,5 +1,7 @@
 # Nextcloud Weekly Backup Tutorial (Local Folder → Nextcloud via rclone)
 
+> Superseded by [encrypted backup setup and recovery](docs/dev/backups.md). The two old timers are disabled; use the new setup assistant for new installations.
+
 A practical setup that is:
 - automated weekly
 - resilient if the laptop is off/no Wi‑Fi at backup time

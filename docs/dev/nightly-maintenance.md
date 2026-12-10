@@ -8,9 +8,21 @@ Clone and unlock this repository as described in the README. Install Ubuntu, the
 sudo bash scripts/install-nightly-maintenance.sh "$USER"
 ```
 
+Requirements include `python3-gi` (Gio/GLib desktop notifications) and `zenity` (log viewer), in addition to the package managers.
+
 The installer resolves the account's home directory, installs root-owned copies of the scripts and units, and enables the timer. Re-running it updates the installation. It does not execute the maintenance service or reboot immediately. Files under `config/nightly-maintenance/` are installer inputs, not Stow symlinks.
 
 Only the configuration is restored. The [package inventory](package-inventory.md) is a reference for selecting apps; it does not restore application data, credentials, repositories or project dependencies.
+
+## Warning, skipping and errors
+
+At 01:55 Europe/Berlin a desktop notification warns that the user will be logged out at 02:00. Choose **Heute aussetzen** before 02:00 to skip that local day's inventory, updates and reboot. Tomorrow's scheduled run is unaffected. Closing the notification does not skip the run. The button requires an active desktop session and working desktop notifications; a locked/logged-out session may not show it.
+
+The warning timer requests waking from suspend five minutes before maintenance. It does not catch up missed warnings. After login, a desktop autostart entry shows the most recent unacknowledged failure, including a run interrupted by reboot. **Details anzeigen** opens the update log. A warning or failure is not an interactive gate: without skipping, maintenance continues as scheduled.
+
+Failure metadata survives reboot in `/var/lib/nightly-maintenance/`; it contains dates and step labels, not credentials. The selected user's skip/seen markers live under `~/.local/state/nightly-maintenance/`. An unacknowledged failure is retained even if a later night's run succeeds.
+
+If `machine-backup.service` or a manually started backup (including the first setup backup) is still running at 02:00, maintenance is skipped for that day so it does not interrupt the backup. If it is started after the maintenance check, this protection cannot retroactively delay the update; the default backup schedule is 21:00.
 
 ## Schedule and behavior
 
@@ -58,7 +70,7 @@ The user preview resolves your NVM default and checks Flutter's Git status. The 
 Disable future runs (does not interrupt a maintenance service already running):
 
 ```bash
-sudo systemctl disable --now nightly-maintenance.timer
+sudo systemctl disable --now nightly-maintenance.timer nightly-maintenance-warning.timer
 ```
 
 The installer binds the inventory output to the location of this repository. If you move it, rerun the installer. Keep it writable by the selected user. Installed scripts live in `/usr/local/lib/nightly-maintenance/`; unit files live in `/etc/systemd/system/`. Editing this repo does not change installed copies until the installer is rerun. Do not manually start the service to test it: during the maintenance window it terminates your processes and reboots.

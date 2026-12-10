@@ -31,9 +31,19 @@ On a new Ubuntu machine, install the apps and package managers first, then run f
 sudo bash scripts/install-nightly-maintenance.sh "$USER"
 ```
 
-This restores the daily 02:00 Europe/Berlin timer for your current user. It closes apps, updates the installed tools (including Flutter and Dart), then reboots. Save your work before 02:00. Installation itself does not run updates or reboot.
+This restores the 01:55 warning with “Heute aussetzen”, the daily 02:00 Europe/Berlin timer and a failure notice after login. The maintenance run uses your current user. It closes apps, updates the installed tools (including Flutter and Dart), then reboots. Save your work before 02:00. Installation itself does not run updates or reboot.
 
 See [the maintenance guide](docs/dev/nightly-maintenance.md) for scope, paths, checks and disabling the timer. The scripts and timer are versioned in this repo; changes must be reinstalled on each machine.
+
+### Backups
+
+Use one encrypted, versioned backup instead of the two old rclone jobs:
+
+```bash
+bash scripts/setup-backup.sh
+```
+
+Enter Nextcloud access and the backup password locally, review the folders, then complete the first backup and recovery test before enabling the daily 21:00 schedule. Old remote backups stay untouched. Keep the backup password outside this computer. See [backup setup and recovery](docs/dev/backups.md).
 
 ### Installed programs
 

@@ -244,6 +244,7 @@ gh
 luarocks
 neovim
 openai-whisper
+restic
 tlrc
 wget
 ```
