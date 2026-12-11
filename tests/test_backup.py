@@ -26,7 +26,7 @@ class BackupConfigurationTests(unittest.TestCase):
             config_dir = home / ".config/machine-backup"
             password = config_dir / "password"
             config_file = config_dir / "config.json"
-            fixture = "test-fixture-backup-password-12345"
+            fixture = "test-fixture-backup-password-12345"  # ggignore: dummy password used only in this temporary test
             previous_umask = os.umask(0)
             try:
                 with patch.multiple(backup, HOME=home, CONFIG_DIR=config_dir, PASSWORD_FILE=password,
