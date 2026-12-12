@@ -8,7 +8,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "config/nightly-maintenance/night
 
 
 class MaintenanceFlowTests(unittest.TestCase):
-    def run_flow(self, skip=False, apt_failure=False, backup_active=False, manual_backup=False):
+    def run_flow(self, skip=False, apt_failure=False, backup_active=False, manual_backup=False, flutter=False, sdk_status=' M pubspec.lock'):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             trace = root / "trace"
@@ -25,6 +25,7 @@ if name=='runuser' and 'skip-check' in sys.argv:sys.exit(0 if os.environ['SKIP']
 if name=='runuser' and 'backup-running' in sys.argv:sys.exit(0 if os.environ['MANUAL_BACKUP']=='1' else 1)
 if name=='apt-get' and sys.argv[-1]=='update':sys.exit(int(os.environ['APT_FAILURE']))
 if name=='systemctl' and 'show' in sys.argv:print('active' if os.environ['BACKUP']=='1' else 'inactive')
+if name=='git':print(os.environ['SDK_STATUS'])
 """)
             executable.chmod(0o755)
             for command in ('date','runuser','loginctl','apt-get','snap','flatpak','systemctl'):
@@ -38,10 +39,30 @@ with open(os.environ['TRACE'],'a') as log:log.write('state '+' '.join(sys.argv[1
             text = text.replace('readonly INSTALL_DIR=/usr/local/lib/nightly-maintenance',
                                 f'readonly INSTALL_DIR={root}')
             text = text.replace('readonly SYSTEM_FLUTTER=/opt/flutter', f'readonly SYSTEM_FLUTTER={root}/absent')
+            if flutter:
+                sdk = root / 'flutter'
+                (sdk / 'bin').mkdir(parents=True)
+                (sdk / 'bin/flutter').symlink_to(executable)
+                (root / 'git').symlink_to(executable)
+                text = text.replace(f'readonly SYSTEM_FLUTTER={root}/absent', f'readonly SYSTEM_FLUTTER={sdk}')
             env = dict(os.environ, TRACE=str(trace), SKIP=str(int(skip)),
-                       APT_FAILURE=str(int(apt_failure)), BACKUP=str(int(backup_active)), MANUAL_BACKUP=str(int(manual_backup)))
+                       APT_FAILURE=str(int(apt_failure)), BACKUP=str(int(backup_active)), MANUAL_BACKUP=str(int(manual_backup)), SDK_STATUS=sdk_status)
             result = subprocess.run(['bash','-c',text],env=env,capture_output=True,text=True)
             return result.returncode, trace.read_text()
+
+    def test_system_flutter_restores_generated_lockfile_before_upgrade(self):
+        code, trace = self.run_flow(flutter=True)
+        self.assertEqual(code, 0)
+        self.assertIn('restore --source=HEAD --worktree -- pubspec.lock', trace)
+        self.assertIn('flutter upgrade\n', trace)
+        self.assertNotIn('flutter upgrade --force', trace)
+
+    def test_system_flutter_preserves_other_changes(self):
+        code, trace = self.run_flow(flutter=True, sdk_status=' M pubspec.lock\n M bin/flutter')
+        self.assertEqual(code, 0)
+        self.assertNotIn('restore --source=HEAD', trace)
+        self.assertIn('flutter upgrade\n', trace)
+        self.assertNotIn('flutter upgrade --force', trace)
 
     def test_skip_never_logs_out_updates_or_reboots(self):
         code, trace = self.run_flow(skip=True)

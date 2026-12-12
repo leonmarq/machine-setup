@@ -33,7 +33,7 @@ sudo bash scripts/install-nightly-maintenance.sh "$USER"
 
 This restores the 01:55 warning with “Heute aussetzen”, the daily 02:00 Europe/Berlin timer and a failure notice after login. The maintenance run uses your current user. It closes apps, updates the installed tools (including Flutter and Dart), then reboots. Save your work before 02:00. Installation itself does not run updates or reboot.
 
-See [the maintenance guide](docs/dev/nightly-maintenance.md) for scope, paths, checks and disabling the timer. The scripts and timer are versioned in this repo; changes must be reinstalled on each machine.
+See [the maintenance guide](docs/dev/nightly-maintenance.md) for scope, paths, checks and disabling the timer. The scripts and timer are versioned in this repo; changes must be reinstalled on each machine.[^ai-curated]
 
 ### Backups
 
@@ -64,3 +64,5 @@ Each hostname gets its own file, so a new machine keeps the previous machine's l
 | ------------------ | ------------ | ----------- |
 | sh -c 'kill -9 -1' | ctrl+alt+end | quitǹlogout |
 |                    |              |             |
+
+[^ai-curated]: The Flutter generated-lockfile handling in `config/nightly-maintenance/nightly-maintenance.sh` and `user-updates.sh`, its regression tests in `tests/test_maintenance_flow.py` and `tests/test_user_updates.py`, and the corresponding maintenance guide updates were curated with AI assistance from OpenAI.

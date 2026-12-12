@@ -46,7 +46,7 @@ A failed inventory refresh preserves the previous list and is logged; updates st
 | Rustup | Installed official update channels and rustup |
 | Flutter / Dart | `/opt/flutter` and `~/fvm/versions/stable`; bundled Dart follows Flutter |
 
-Optional user tools are updated when found in `~/.local/bin`, `~/.cargo/bin`, Homebrew's bin directory, or the standard system paths. Flutter installations with local Git changes are skipped and logged as failures. Flutter retains its configured channel; these two installations currently use stable.
+Optional user tools are updated when found in `~/.local/bin`, `~/.cargo/bin`, Homebrew's bin directory, or the standard system paths. If a Flutter SDK's only local change is an unstaged modification to its root `pubspec.lock`, maintenance restores that generated lockfile from HEAD before a normal upgrade. Flutter's own local-change protection remains enabled for other changes. Flutter retains its configured channel; these two installations currently use stable.
 
 Adapt the source scripts before installing if SDK/package-manager paths differ. Version-pinned SDKs, Node itself, separately installed Cargo/Dart executables, firmware and project dependencies are outside this update scope. The service targets one account; it does not log out other users or stop all system services.
 
@@ -65,7 +65,7 @@ bash config/nightly-maintenance/nightly-maintenance.sh --check
 bash config/nightly-maintenance/user-updates.sh --check
 ```
 
-The user preview resolves your NVM default and checks Flutter's Git status. The root preview prints the installed user-script invocation; preview the user script separately as shown above.
+The user preview resolves your NVM default and prints the Flutter upgrade command. The root preview prints the installed user-script invocation; preview the user script separately as shown above.
 
 Disable future runs (does not interrupt a maintenance service already running):
 
